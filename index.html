@@ -1,755 +1,361 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CXXXXD — 낚시용품 연습용 스토어</title>
-  <!-- Supabase 공식 브라우저 클라이언트(CDN) 불러오기 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#063b2b">
+  <meta name="description" content="CXXXXD 낚시용품 전문 쇼핑몰">
+  <title>CXXXXD | 낚시와 함께하는 즐거운 일상</title>
+  <!-- Supabase 공식 JavaScript 라이브러리 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    /* =========================================================================
-       [스타일 설정 영역]
-       주컬러: 다크그린(#062b1c) + 로열그린(#0b6e3b) 그라데이션
-       필요할 때 아래 색상 변수(:root)만 바꾸면 전체 색상이 함께 바뀝니다.
-       ========================================================================= */
+    /* =====================================================
+       [디자인 수정 구역] 브랜드 색상은 아래 변수만 바꾸세요.
+       ===================================================== */
     :root {
-      --dark-green: #062b1c;
-      --royal-green: #0b6e3b;
-      --accent-green: #169c56;
-      --bg-soft: #f2f7f4;
-      --card-bg: #ffffff;
-      --text-main: #12221a;
-      --text-sub: #53685d;
-      --border-soft: #d7e5dd;
-      --danger: #b91c1c;
-      --brand-gradient: linear-gradient(135deg, #062b1c 0%, #0b6e3b 58%, #14864a 100%);
+      --deep:#052f23; --green:#087a45; --royal:#0b653c;
+      --mint:#e2f2e6; --lime:#b8e6a5; --ink:#173629;
+      --muted:#718078; --paper:#f4f7f3; --white:#fff;
+      --line:#e1eae3; --shadow:0 12px 32px rgba(5,55,37,.09);
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      background: var(--bg-soft);
-      color: var(--text-main);
-      line-height: 1.5;
-      padding-bottom: 48px;
-    }
-
-    /* 상단 헤더: 다크그린 + 로열그린 그라데이션 */
-    .hero {
-      background: var(--brand-gradient);
-      color: #ffffff;
-      padding: 24px 18px 28px;
-      box-shadow: 0 6px 20px rgba(6, 43, 28, 0.18);
-    }
-
-    .hero-inner {
-      max-width: 680px;
-      margin: 0 auto;
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      margin-bottom: 10px;
-    }
-
-    .hero h1 {
-      margin: 0 0 6px;
-      font-size: 24px;
-      letter-spacing: -0.3px;
-    }
-
-    .hero p {
-      margin: 0;
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.9);
-    }
-
-    /* 메인 컨테이너 (모바일 중심 단일 컬럼 레이아웃) */
-    .container {
-      max-width: 680px;
-      margin: -12px auto 0;
-      padding: 0 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .panel {
-      background: var(--card-bg);
-      border: 1px solid var(--border-soft);
-      border-radius: 16px;
-      padding: 18px 16px;
-      box-shadow: 0 4px 14px rgba(6, 43, 28, 0.05);
-    }
-
-    .panel-title {
-      margin: 0 0 14px;
-      font-size: 18px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .status-box {
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 14px;
-      background: #eaf5ef;
-      color: var(--dark-green);
-      border: 1px solid #bfe0ce;
-      margin-bottom: 12px;
-    }
-
-    .status-box.error {
-      background: #fef2f2;
-      color: var(--danger);
-      border-color: #fecaca;
-    }
-
-    /* 상품 목록 */
-    .product-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .product-card {
-      border: 1px solid var(--border-soft);
-      border-radius: 14px;
-      overflow: hidden;
-      background: #ffffff;
-    }
-
-    .product-media {
-      width: 100%;
-      height: 170px;
-      background: var(--brand-gradient);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .product-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    /* 이미지 주소가 비어 있거나 불러오기 실패 시 보여줄 그라데이션 + 상품명 영역 */
-    .product-fallback {
-      width: 100%;
-      height: 100%;
-      background: var(--brand-gradient);
-      color: #ffffff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      text-align: center;
-      font-weight: 800;
-      font-size: 18px;
-      gap: 6px;
-    }
-
-    .product-fallback span {
-      font-size: 11px;
-      font-weight: 600;
-      opacity: 0.85;
-      letter-spacing: 0.5px;
-    }
-
-    .product-body {
-      padding: 14px;
-    }
-
-    .product-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      margin-bottom: 6px;
-    }
-
-    .product-name {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .product-price {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--royal-green);
-      white-space: nowrap;
-    }
-
-    .product-desc {
-      margin: 0 0 12px;
-      font-size: 14px;
-      color: var(--text-sub);
-    }
-
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.08s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.99);
-    }
-
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--brand-gradient);
-      color: #ffffff;
-    }
-
-    .btn-small {
-      width: auto;
-      padding: 6px 11px;
-      font-size: 13px;
-      border-radius: 8px;
-      background: #e6f2ec;
-      color: var(--dark-green);
-    }
-
-    .btn-danger {
-      background: #fee2e2;
-      color: var(--danger);
-    }
-
-    /* 장바구니 */
-    .cart-empty {
-      text-align: center;
-      color: var(--text-sub);
-      padding: 18px 8px;
-      font-size: 14px;
-      margin: 0;
-    }
-
-    .cart-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border-soft);
-    }
-
-    .cart-item:last-of-type {
-      border-bottom: none;
-    }
-
-    .cart-item-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .cart-item-name {
-      font-weight: 700;
-      font-size: 14px;
-      margin: 0 0 2px;
-    }
-
-    .cart-item-sub {
-      font-size: 13px;
-      color: var(--text-sub);
-      margin: 0;
-    }
-
-    .cart-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .qty-count {
-      min-width: 22px;
-      text-align: center;
-      font-weight: 800;
-      font-size: 14px;
-    }
-
-    .cart-total-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 2px solid var(--border-soft);
-      font-size: 17px;
-      font-weight: 800;
-    }
-
-    .cart-total-price {
-      color: var(--royal-green);
-      font-size: 19px;
-    }
-
-    /* 주문서 */
-    .form-group {
-      margin-bottom: 12px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .form-group input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #bfd3c8;
-      border-radius: 10px;
-      font-size: 15px;
-      background: #ffffff;
-      color: var(--text-main);
-    }
-
-    .form-group input:focus {
-      outline: 2px solid var(--royal-green);
-      border-color: var(--royal-green);
-    }
-
-    .order-complete {
-      margin-top: 14px;
-      padding: 16px;
-      border-radius: 12px;
-      background: #e9f7ef;
-      border: 1px solid #9fd4b7;
-      color: var(--dark-green);
-    }
-
-    .order-complete h3 {
-      margin: 0 0 6px;
-      font-size: 17px;
-    }
-
-    .order-complete p {
-      margin: 0;
-      font-size: 14px;
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+    button,input{font:inherit} button{cursor:pointer}
+    .wrap{width:min(1160px,calc(100% - 32px));margin:auto}
+    .topbar{position:sticky;top:0;z-index:10;color:#fff;
+      background:linear-gradient(105deg,#03291e,#075b38 65%,#12834a);
+      box-shadow:0 4px 18px #052e2229}
+    .nav{height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:25px;font-weight:900;letter-spacing:1px}
+    .brand img{width:46px;height:46px}
+    .brand small{display:block;font-size:10px;letter-spacing:2px;color:#c8ebd1}
+    .navlinks{display:flex;gap:24px}
+    .navlinks a{color:#fff;text-decoration:none;font-size:14px;font-weight:700}
+    .cart-jump{border:1px solid #ffffff70;background:#ffffff18;color:white;border-radius:999px;padding:10px 15px;font-weight:800}
+    .count{display:inline-grid;place-items:center;background:#b8e6a5;color:#063b2b;border-radius:50%;width:22px;height:22px;margin-left:5px}
+    .hero{margin:22px auto 30px;border-radius:25px;overflow:hidden;min-height:290px;
+      background:linear-gradient(100deg,rgba(3,39,28,.94),rgba(4,83,48,.68),rgba(7,91,52,.16)),url('img/hero-fishing.svg') center/cover;
+      color:#fff;display:flex;align-items:center;padding:42px clamp(22px,6vw,72px);box-shadow:var(--shadow)}
+    .hero-copy{max-width:600px}.eyebrow{color:#c8f0b8;font-weight:800;letter-spacing:2px;font-size:12px}
+    .hero h1{font-size:clamp(30px,5vw,52px);line-height:1.15;margin:12px 0}
+    .hero p{color:#e4f4e8;font-size:16px;line-height:1.7;margin:0 0 22px}
+    .primary,.add-btn,.submit-btn,.secondary{border:0;border-radius:13px;font-weight:800;transition:.15s}
+    .primary{padding:13px 22px;background:linear-gradient(100deg,#b8e6a5,#70d48b);color:#063b2b}
+    .primary:hover,.add-btn:hover,.submit-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    .section-head{display:flex;align-items:end;justify-content:space-between;margin:30px 0 16px;gap:12px}
+    .section-head h2{margin:0;font-size:25px}.section-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
+    .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);gap:22px;align-items:start}
+    .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .product{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 5px 18px #073b2b0b;display:flex;flex-direction:column}
+    .product-visual{height:170px;background:linear-gradient(145deg,#e5f2e7,#c8e2d0);display:grid;place-items:center;padding:12px}
+    .product-visual img{width:100%;height:100%;object-fit:contain}
+    .product-placeholder{font-size:18px;font-weight:900;color:#286144;text-align:center;padding:20px}
+    .product-info{padding:14px;display:flex;flex-direction:column;flex:1}
+    .product-info h3{font-size:16px;margin:0 0 7px}
+    .product-info p{font-size:12px;line-height:1.55;color:var(--muted);margin:0 0 12px;min-height:38px}
+    .price{font-size:18px;font-weight:900;margin-top:auto;margin-bottom:12px}
+    .add-btn{width:100%;padding:11px;background:linear-gradient(100deg,var(--deep),var(--green));color:white}
+    .side{display:grid;gap:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+    .panel h2{font-size:20px;margin:0 0 16px;display:flex;align-items:center;justify-content:space-between}
+    .subtle-btn{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline}
+    .cart-empty{color:var(--muted);text-align:center;padding:25px 0;font-size:14px}
+    .cart-row{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+    .cart-thumb{width:58px;height:58px;border-radius:12px;background:#e9f4eb;object-fit:contain;padding:4px}
+    .cart-name{font-weight:800;font-size:13px}.cart-unit{font-size:12px;color:var(--muted);margin-top:4px}
+    .qty{display:flex;align-items:center;gap:8px;margin-top:7px}.qty button{width:25px;height:25px;border:1px solid var(--line);border-radius:7px;background:#f8fbf8}
+    .qty span{font-size:13px;font-weight:800}.remove{border:0;background:none;color:#bd4b4b;font-size:12px}
+    .cart-total{display:flex;justify-content:space-between;font-weight:900;font-size:17px;padding:18px 0 4px}
+    .cart-total strong{color:var(--green);font-size:21px}
+    .secondary{width:100%;padding:12px;margin-top:12px;background:#e9f4eb;color:var(--deep)}
+    .field{margin:13px 0}.field label{display:block;font-size:13px;font-weight:800;margin-bottom:7px}
+    .field input{width:100%;border:1px solid #d9e4dc;border-radius:11px;padding:13px 12px;outline:none;background:#fbfdfb}
+    .field input:focus{border-color:var(--green);box-shadow:0 0 0 3px #087a4518}
+    .hint{font-size:11px;color:var(--muted);line-height:1.6}
+    .submit-btn{width:100%;padding:15px;margin-top:8px;background:linear-gradient(100deg,#063b2b,#0b8a4b);color:white;font-size:16px}
+    .notice{display:none;margin-top:14px;padding:14px;border-radius:13px;background:#e7f7eb;color:#155d35;font-size:13px;line-height:1.6}
+    .notice.show{display:block}
+    .footer{margin-top:55px;background:linear-gradient(105deg,#042c21,#087a45);color:white;padding:28px 0}
+    .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .footer p{margin:4px 0;color:#d1e8d8;font-size:12px}
+    .status{font-size:12px;color:#d9f2df;margin-top:10px}.status.error{color:#ffd1c9}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#103d2c;color:white;padding:12px 18px;border-radius:999px;box-shadow:var(--shadow);display:none;z-index:20;font-size:13px}
+    .toast.show{display:block}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}}
+    @media(max-width:620px){
+      .wrap{width:min(100% - 24px,500px)}.nav{height:62px}.brand{font-size:21px}.brand img{width:38px;height:38px}
+      .navlinks{display:none}.cart-jump{padding:8px 11px;font-size:12px}
+      .hero{margin:14px auto 22px;min-height:245px;padding:28px 22px;background-position:58% center}
+      .hero p{font-size:14px;max-width:290px}.section-head h2{font-size:21px}
+      .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .product-visual{height:135px}.product-info{padding:11px}.product-info h3{font-size:14px}
+      .product-info p{font-size:11px;min-height:48px}.price{font-size:16px}.add-btn{padding:10px;font-size:12px}
+      .side{grid-template-columns:1fr}.panel{padding:17px}.footer-inner{align-items:flex-start;flex-direction:column}
     }
   </style>
 </head>
 <body>
-  <!-- 상단 안내 배너 -->
-  <header class="hero">
-    <div class="hero-inner">
-      <div class="badge">CXXXXD 낚시용품 연습 스토어</div>
-      <h1>CXXXXD 낚시용품 주문</h1>
-      <p>실제 결제 없이 주문 내역만 저장되는 연습용 모바일 쇼핑몰입니다.</p>
+  <!-- 상단 메뉴 -->
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#home"><img src="img/logo.svg" alt="CXXXXD 로고"><span>CXXXXD<small>FISHING TACKLE SHOP</small></span></a>
+      <nav class="navlinks" aria-label="주요 메뉴">
+        <a href="#home">홈</a><a href="#products">상품 보기</a><a href="#cart">장바구니</a><a href="#order">주문하기</a>
+      </nav>
+      <button class="cart-jump" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})">장바구니 <span class="count" id="cartCount">0</span></button>
     </div>
   </header>
 
-  <main class="container">
-    <!-- 1. 상품 목록 영역 -->
-    <section class="panel" aria-label="상품 목록">
-      <h2 class="panel-title">
-        <span>낚시용품 목록</span>
-        <span id="productCount" style="font-size: 13px; color: var(--text-sub); font-weight: 600;"></span>
-      </h2>
-      <div id="productStatus" class="status-box">상품 목록을 불러오는 중입니다...</div>
-      <div id="productList" class="product-list"></div>
-    </section>
-
-    <!-- 2. 장바구니 영역 -->
-    <section class="panel" aria-label="장바구니">
-      <h2 class="panel-title">
-        <span>장바구니</span>
-        <button type="button" id="clearCartBtn" class="btn btn-small btn-danger" style="display: none;">비우기</button>
-      </h2>
-      <div id="cartItems"></div>
-      <div class="cart-total-row">
-        <span>합계</span>
-        <span id="cartTotal" class="cart-total-price">0원</span>
+  <main class="wrap" id="home">
+    <!-- 메인 배너: img/hero-fishing.svg 파일을 교체하면 배너가 바뀝니다. -->
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">CXXXXD · FISHING TACKLE SPECIALTY</div>
+        <h1>낚시와 함께하는<br>더 즐거운 일상!</h1>
+        <p>좋은 장비와 함께라면 기다림마저 즐거워집니다.<br>당신의 다음 출조를 위한 낚시용품을 만나보세요.</p>
+        <button class="primary" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">지금 쇼핑하기 →</button>
       </div>
     </section>
 
-    <!-- 3. 주문서 영역 -->
-    <section class="panel" aria-label="주문서">
-      <h2 class="panel-title">주문서 작성</h2>
-      <form id="orderForm">
-        <div class="form-group">
-          <label for="customerName">주문자 이름</label>
-          <input id="customerName" name="customerName" type="text" placeholder="예: 홍길동" required />
-        </div>
-        <div class="form-group">
-          <label for="customerPhone">연락처</label>
-          <input id="customerPhone" name="customerPhone" type="tel" placeholder="예: 010-1234-5678" required />
-        </div>
-        <button type="submit" id="submitOrderBtn" class="btn btn-primary">주문 접수하기 (결제 없음)</button>
-      </form>
-      <div id="orderMessage"></div>
-    </section>
+    <div class="section-head" id="products">
+      <div><h2>🎣 인기 낚시용품</h2><p>출조에 필요한 장비를 한곳에서 만나보세요.</p></div>
+    </div>
+
+    <div class="layout">
+      <!-- 상품 목록은 Supabase products 테이블에서 읽어옵니다. -->
+      <section class="products" id="productList" aria-live="polite">
+        <p>상품을 불러오는 중입니다...</p>
+      </section>
+
+      <aside class="side">
+        <!-- 장바구니: 브라우저 localStorage에만 저장됩니다. -->
+        <section class="panel" id="cart">
+          <h2>🛒 장바구니 <span id="cartSummary">총 0개</span></h2>
+          <div id="cartItems"><div class="cart-empty">담긴 상품이 없습니다.</div></div>
+          <div class="cart-total"><span>합계</span><strong id="cartTotal">₩0</strong></div>
+          <button class="secondary" onclick="clearCart()">장바구니 비우기</button>
+        </section>
+
+        <!-- 주문서 -->
+        <section class="panel" id="order">
+          <h2>📝 주문서</h2>
+          <form id="orderForm">
+            <div class="field"><label for="customerName">주문자 이름 *</label><input id="customerName" maxlength="80" autocomplete="name" required placeholder="이름을 입력하세요"></div>
+            <div class="field"><label for="customerContact">연락처 *</label><input id="customerContact" maxlength="40" autocomplete="tel" required placeholder="예: 010-1234-5678"></div>
+            <p class="hint">※ 실제 결제는 진행되지 않습니다. 주문 내용만 접수됩니다.</p>
+            <button class="submit-btn" id="submitButton" type="submit">주문 접수하기</button>
+          </form>
+          <div class="notice" id="notice" role="status"></div>
+          <div class="status" id="connectionStatus">Supabase 연결을 확인하고 있습니다.</div>
+        </section>
+      </aside>
+    </div>
   </main>
 
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div><strong style="font-size:22px">CXXXXD</strong><p>FISHING TACKLE SHOP</p><p>좋은 장비, 즐거운 출조.</p></div>
+      <p>본 사이트는 쇼핑몰 제작 연습용이며 실제 결제 기능은 제공하지 않습니다.</p>
+    </div>
+  </footer>
+  <div class="toast" id="toast"></div>
+
   <script>
-    /* =========================================================================
-       [여기 두 줄만 내 Supabase 값으로 바꾸세요]
-       - SUPABASE_URL: Supabase 프로젝트의 Project URL
-       - SUPABASE_KEY: Supabase 프로젝트의 공개 키(Publishable key 또는 anon key)
-       주의: 비밀 키(secret / service_role)는 절대 넣지 마세요.
-       ========================================================================= */
-    const SUPABASE_URL = "sb_publishable_FB8NXSOMy98X9R8G_KyoVw_FuE92Ond";
+    /* =====================================================
+       [필수 설정] 아래 두 값만 본인의 Supabase 값으로 교체하세요.
+       SUPABASE_KEY에는 Publishable 또는 anon 공개 키만 사용하세요.
+       secret / service_role 키는 절대 넣지 마세요.
+       ===================================================== */
+    const SUPABASE_URL = "https://sapvjwnqyvuhefwfqzkk.supabase.co";
     const SUPABASE_KEY = "sb_publishable_FB8NXSOMy98X9R8G_KyoVw_FuE92Ond";
 
-    // 브라우저 로컬 저장소 키 (장바구니 전용)
-    const CART_STORAGE_KEY = "cxxxxd_cart_v1";
+    // Supabase 클라이언트 생성
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // 상태 변수
-    let supabaseClient = null;
-    let productsCache = [];
+    // 장바구니는 서버가 아닌 이 브라우저에만 저장합니다.
+    const CART_STORAGE_KEY = "cxxxxd_fishing_cart_v1";
+    let products = [];
     let cart = loadCart();
 
-    // DOM 요소 참조
-    const productListEl = document.getElementById("productList");
-    const productStatusEl = document.getElementById("productStatus");
-    const productCountEl = document.getElementById("productCount");
-    const cartItemsEl = document.getElementById("cartItems");
-    const cartTotalEl = document.getElementById("cartTotal");
-    const clearCartBtn = document.getElementById("clearCartBtn");
-    const orderFormEl = document.getElementById("orderForm");
-    const submitOrderBtn = document.getElementById("submitOrderBtn");
-    const orderMessageEl = document.getElementById("orderMessage");
+    const money = value => "₩" + Number(value).toLocaleString("ko-KR");
+    const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[ch]));
 
-    // 금액을 "48,000원" 형태로 변환
-    function formatKRW(amount) {
-      return `${Number(amount || 0).toLocaleString("ko-KR")}원`;
+    function loadCart() {
+      try { return JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveCart() {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      renderCart();
+    }
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function setStatus(message, isError=false) {
+      const el = document.getElementById("connectionStatus");
+      el.textContent = message;
+      el.classList.toggle("error", isError);
     }
 
-    // HTML 특수문자 이스케이프 (안전한 화면 출력용)
-    function escapeHTML(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+    // 상품 이미지가 없거나 로드에 실패하면 색 배경과 상품명을 표시합니다.
+    function productImage(product, className="") {
+      const url = product.image_url || "";
+      if (!url) return `<div class="product-placeholder">${escapeHTML(product.name)}</div>`;
+      return `<img class="${className}" src="${escapeHTML(url)}" alt="${escapeHTML(product.name)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'product-placeholder',textContent:${JSON.stringify(product.name)}}))">`;
     }
 
-    // Supabase 클라이언트 초기화 검사
-    function initSupabase() {
-      const isPlaceholder =
-        !SUPABASE_URL ||
-        !SUPABASE_KEY ||
-        SUPABASE_URL.includes("여기에-내-") ||
-        SUPABASE_KEY.includes("여기에-내-");
-
-      if (isPlaceholder) {
-        productStatusEl.className = "status-box error";
-        productStatusEl.textContent =
-          "index.html 상단의 SUPABASE_URL 과 SUPABASE_KEY 를 내 Supabase 값으로 바꿔주세요.";
-        return false;
-      }
-
-      if (!window.supabase || typeof window.supabase.createClient !== "function") {
-        productStatusEl.className = "status-box error";
-        productStatusEl.textContent = "Supabase 연결 스크립트를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.";
-        return false;
-      }
-
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      return true;
-    }
-
-    // Supabase에서 판매 중인 상품 불러오기
     async function loadProducts() {
-      if (!initSupabase()) return;
-
-      productStatusEl.className = "status-box";
-      productStatusEl.textContent = "상품을 불러오는 중입니다...";
-
       const { data, error } = await supabaseClient
         .from("products")
-        .select("id, name, price, description, image_url, is_available")
-        .eq("is_available", true)
+        .select("id,name,price,description,image_url,is_active")
+        .eq("is_active", true)
         .order("id", { ascending: true });
 
       if (error) {
-        productStatusEl.className = "status-box error";
-        productStatusEl.textContent = `상품 불러오기 오류: ${error.message}`;
+        setStatus("상품을 불러오지 못했습니다. Supabase URL, 공개 키, SQL 실행 여부를 확인하세요.", true);
+        document.getElementById("productList").innerHTML =
+          `<p>상품을 불러오지 못했습니다.<br>Supabase 설정을 확인해 주세요.</p>`;
+        console.error(error);
         return;
       }
-
-      productsCache = data || [];
-      productCountEl.textContent = `${productsCache.length}개 상품`;
-
-      if (productsCache.length === 0) {
-        productStatusEl.textContent = "현재 판매 중인 상품이 없습니다.";
-        productListEl.innerHTML = "";
-        return;
-      }
-
-      productStatusEl.style.display = "none";
+      products = data || [];
+      // 장바구니에 남아 있는 상품 중 현재 판매 상품만 유지
+      cart = cart.filter(item => products.some(p => p.id === item.id));
+      saveCart();
       renderProducts();
+      setStatus("상품 데이터베이스에 정상 연결되었습니다.");
     }
 
-    // 상품 카드 렌더링 (image_url이 비어 있으면 그라데이션 배경에 상품명 표시)
     function renderProducts() {
-      productListEl.innerHTML = productsCache
-        .map((item) => {
-          const safeName = escapeHTML(item.name);
-          const safeDesc = escapeHTML(item.description);
-          const hasImage = typeof item.image_url === "string" && item.image_url.trim().length > 0;
-
-          const mediaHtml = hasImage
-            ? `
-              <img
-                src="${escapeHTML(item.image_url.trim())}"
-                alt="${safeName}"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div class="product-fallback" style="display:none;">
-                <span>CXXXXD</span>
-                <div>${safeName}</div>
-              </div>
-            `
-            : `
-              <div class="product-fallback">
-                <span>CXXXXD</span>
-                <div>${safeName}</div>
-              </div>
-            `;
-
-          return `
-            <article class="product-card">
-              <div class="product-media">${mediaHtml}</div>
-              <div class="product-body">
-                <div class="product-top">
-                  <h3 class="product-name">${safeName}</h3>
-                  <div class="product-price">${formatKRW(item.price)}</div>
-                </div>
-                <p class="product-desc">${safeDesc}</p>
-                <button type="button" class="btn btn-primary" onclick="addToCart(${item.id})">
-                  장바구니 담기
-                </button>
-              </div>
-            </article>
-          `;
-        })
-        .join("");
+      const host = document.getElementById("productList");
+      if (!products.length) {
+        host.innerHTML = "<p>현재 등록된 판매 상품이 없습니다.</p>";
+        return;
+      }
+      host.innerHTML = products.map(p => `
+        <article class="product">
+          <div class="product-visual">${productImage(p)}</div>
+          <div class="product-info">
+            <h3>${escapeHTML(p.name)}</h3>
+            <p>${escapeHTML(p.description || "")}</p>
+            <div class="price">${money(p.price)}</div>
+            <button class="add-btn" onclick="addToCart(${Number(p.id)})">장바구니 담기</button>
+          </div>
+        </article>`).join("");
     }
 
-    // 브라우저(localStorage)에서 장바구니 불러오기
-    function loadCart() {
-      try {
-        const raw = localStorage.getItem(CART_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+      const found = cart.find(item => item.id === id);
+      if (found) found.quantity += 1;
+      else cart.push({ id:product.id, name:product.name, price:product.price,
+        image_url:product.image_url || "", quantity:1 });
+      saveCart();
+      showToast("장바구니에 담았습니다.");
     }
-
-    // 브라우저(localStorage)에 장바구니 저장하기
-    function saveCart() {
-      try {
-        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-      } catch (e) {
-        // 저장소 접근 불가 시 무시
-      }
+    function changeQuantity(id, delta) {
+      const item = cart.find(x => x.id === id);
+      if (!item) return;
+      item.quantity += delta;
+      if (item.quantity <= 0) cart = cart.filter(x => x.id !== id);
+      saveCart();
     }
-
-    // 장바구니에 상품 담기
-    window.addToCart = function addToCart(productId) {
-      const target = productsCache.find((p) => Number(p.id) === Number(productId));
-      if (!target) return;
-
-      const existing = cart.find((c) => Number(c.id) === Number(target.id));
-      if (existing) {
-        existing.quantity += 1;
-      } else {
-        cart.push({
-          id: target.id,
-          name: target.name,
-          price: Number(target.price),
-          quantity: 1,
-        });
-      }
-
+    function removeFromCart(id) {
+      cart = cart.filter(x => x.id !== id);
       saveCart();
-      renderCart();
-    };
-
-    // 장바구니 수량 변경 (+1 / -1)
-    window.changeQuantity = function changeQuantity(productId, delta) {
-      const idx = cart.findIndex((c) => Number(c.id) === Number(productId));
-      if (idx === -1) return;
-
-      cart[idx].quantity += delta;
-      if (cart[idx].quantity <= 0) {
-        cart.splice(idx, 1);
-      }
-
-      saveCart();
-      renderCart();
-    };
-
-    // 장바구니 항목 삭제
-    window.removeCartItem = function removeCartItem(productId) {
-      cart = cart.filter((c) => Number(c.id) !== Number(productId));
-      saveCart();
-      renderCart();
-    };
-
-    // 장바구니 전체 비우기
-    clearCartBtn.addEventListener("click", () => {
+    }
+    function clearCart() {
       cart = [];
       saveCart();
-      renderCart();
-    });
-
-    // 장바구니 및 합계 금액 화면 갱신
+    }
     function renderCart() {
-      if (cart.length === 0) {
-        cartItemsEl.innerHTML = `<p class="cart-empty">장바구니가 비어 있습니다. 상품을 담아주세요.</p>`;
-        cartTotalEl.textContent = formatKRW(0);
-        clearCartBtn.style.display = "none";
+      const host = document.getElementById("cartItems");
+      const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+      const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("cartSummary").textContent = `총 ${count}개`;
+      document.getElementById("cartTotal").textContent = money(total);
+
+      if (!cart.length) {
+        host.innerHTML = '<div class="cart-empty">담긴 상품이 없습니다.</div>';
         return;
       }
-
-      clearCartBtn.style.display = "inline-block";
-
-      let total = 0;
-      cartItemsEl.innerHTML = cart
-        .map((item) => {
-          const lineTotal = Number(item.price) * Number(item.quantity);
-          total += lineTotal;
-
-          return `
-            <div class="cart-item">
-              <div class="cart-item-info">
-                <p class="cart-item-name">${escapeHTML(item.name)}</p>
-                <p class="cart-item-sub">${formatKRW(item.price)} × ${item.quantity}개 = ${formatKRW(lineTotal)}</p>
-              </div>
-              <div class="cart-controls">
-                <button type="button" class="btn btn-small" onclick="changeQuantity(${item.id}, -1)">-</button>
-                <span class="qty-count">${item.quantity}</span>
-                <button type="button" class="btn btn-small" onclick="changeQuantity(${item.id}, 1)">+</button>
-                <button type="button" class="btn btn-small btn-danger" onclick="removeCartItem(${item.id})">삭제</button>
-              </div>
+      host.innerHTML = cart.map(item => `
+        <div class="cart-row">
+          ${item.image_url
+            ? `<img class="cart-thumb" src="${escapeHTML(item.image_url)}" alt="" onerror="this.style.display='none'">`
+            : `<div class="cart-thumb"></div>`}
+          <div>
+            <div class="cart-name">${escapeHTML(item.name)}</div>
+            <div class="cart-unit">${money(item.price)}</div>
+            <div class="qty">
+              <button type="button" aria-label="수량 줄이기" onclick="changeQuantity(${Number(item.id)},-1)">−</button>
+              <span>${item.quantity}</span>
+              <button type="button" aria-label="수량 늘리기" onclick="changeQuantity(${Number(item.id)},1)">+</button>
             </div>
-          `;
-        })
-        .join("");
-
-      cartTotalEl.textContent = formatKRW(total);
+          </div>
+          <button class="remove" type="button" onclick="removeFromCart(${Number(item.id)})">삭제</button>
+        </div>`).join("");
     }
 
-    // 주문 제출 처리 (insert만 수행하고 저장된 행을 다시 select하지 않음)
-    orderFormEl.addEventListener("submit", async (event) => {
+    // 주문은 INSERT만 수행합니다. select(), single(), 반환 행 조회를 하지 않습니다.
+    document.getElementById("orderForm").addEventListener("submit", async event => {
       event.preventDefault();
-      orderMessageEl.innerHTML = "";
-
-      if (!supabaseClient && !initSupabase()) {
-        orderMessageEl.innerHTML = `
-          <div class="status-box error" style="margin-top:12px;">
-            Supabase 설정(SUPABASE_URL, SUPABASE_KEY)을 먼저 입력해주세요.
-          </div>
-        `;
+      if (!cart.length) {
+        showToast("먼저 상품을 장바구니에 담아주세요.");
         return;
       }
-
-      if (cart.length === 0) {
-        orderMessageEl.innerHTML = `
-          <div class="status-box error" style="margin-top:12px;">
-            장바구니에 담긴 상품이 없습니다. 먼저 상품을 담아주세요.
-          </div>
-        `;
-        return;
-      }
-
       const customerName = document.getElementById("customerName").value.trim();
-      const customerPhone = document.getElementById("customerPhone").value.trim();
-
-      if (!customerName || !customerPhone) {
-        orderMessageEl.innerHTML = `
-          <div class="status-box error" style="margin-top:12px;">
-            주문자 이름과 연락처를 모두 입력해주세요.
-          </div>
-        `;
+      const contact = document.getElementById("customerContact").value.trim();
+      if (!customerName || !contact) {
+        showToast("이름과 연락처를 입력해 주세요.");
         return;
       }
 
-      const totalPrice = cart.reduce(
-        (sum, item) => sum + Number(item.price) * Number(item.quantity),
-        0
-      );
-
-      const itemsPayload = cart.map((item) => ({
-        product_id: item.id,
-        name: item.name,
-        price: Number(item.price),
-        quantity: Number(item.quantity),
+      const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const orderItems = cart.map(item => ({
+        product_id:item.id, name:item.name, price:item.price, quantity:item.quantity
       }));
+      const button = document.getElementById("submitButton");
+      const notice = document.getElementById("notice");
+      button.disabled = true;
+      button.textContent = "주문 접수 중...";
 
-      submitOrderBtn.disabled = true;
-      submitOrderBtn.textContent = "주문 접수 중...";
+      try {
+        const { error } = await supabaseClient.from("orders").insert([{
+          customer_name:customerName,
+          contact:contact,
+          items:orderItems,
+          total_price:total
+        }]);
 
-      // .select() 를 붙이지 않아 insert 만 실행
-      const { error } = await supabaseClient.from("orders").insert([
-        {
-          customer_name: customerName,
-          customer_phone: customerPhone,
-          items: itemsPayload,
-          total_price: totalPrice,
-        },
-      ]);
+        if (error) throw error;
 
-      submitOrderBtn.disabled = false;
-      submitOrderBtn.textContent = "주문 접수하기 (결제 없음)";
-
-      if (error) {
-        orderMessageEl.innerHTML = `
-          <div class="status-box error" style="margin-top:12px;">
-            주문 저장 중 오류가 발생했습니다: ${escapeHTML(error.message)}
-          </div>
-        `;
-        return;
+        // 저장된 주문 행은 다시 읽지 않습니다.
+        cart = [];
+        saveCart();
+        notice.innerHTML = `<strong>✓ 주문이 접수되었습니다!</strong><br>${escapeHTML(customerName)}님, 감사합니다.<br>주문 합계: <strong>${money(total)}</strong><br><span>연습용 주문이며 실제 결제는 진행되지 않았습니다.</span>`;
+        notice.classList.add("show");
+        document.getElementById("orderForm").reset();
+        showToast("주문이 정상적으로 접수되었습니다.");
+      } catch (error) {
+        console.error(error);
+        notice.textContent = "주문 저장에 실패했습니다. Supabase URL·공개 키와 orders INSERT 정책을 확인해 주세요.";
+        notice.classList.add("show");
+        setStatus("주문 저장 오류가 발생했습니다. 개발자 도구의 오류 내용을 확인하세요.", true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "주문 접수하기";
       }
-
-      // 주문 성공 후 장바구니 및 입력칸 초기화 + 완료 안내 표시
-      cart = [];
-      saveCart();
-      renderCart();
-      orderFormEl.reset();
-
-      orderMessageEl.innerHTML = `
-        <div class="order-complete">
-          <h3>주문이 접수되었습니다!</h3>
-          <p><strong>${escapeHTML(customerName)}</strong>님의 연습 주문(합계: <strong>${formatKRW(totalPrice)}</strong>)이 Supabase에 저장되었습니다. (실제 결제는 진행되지 않습니다.)</p>
-        </div>
-      `;
     });
 
-    // 초기 화면 실행
     renderCart();
     loadProducts();
   </script>
